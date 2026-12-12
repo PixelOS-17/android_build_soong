@@ -339,6 +339,15 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
 		// https://github.com/golang/proposal/blob/master/design/24543-non-cooperative-preemption.md
 		invocationEnv["GODEBUG"] = "asyncpreemptoff=1"
 	}
+	if memLimit := strings.TrimSpace(os.Getenv("SOONG_BUILD_GOMEMLIMIT")); memLimit != "" {
+		// Only allow ASCII alphanumeric values (e.g. "46GiB", "off") because
+		// blueprint embeds invocationEnv unquoted in bootstrap.ninja.
+		if !strings.ContainsFunc(memLimit, func(r rune) bool {
+			return !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
+		}) {
+			invocationEnv["GOMEMLIMIT"] = memLimit
+		}
+	}
 
 	var allArgs []string
 	allArgs = append(allArgs, pb.specificArgs...)

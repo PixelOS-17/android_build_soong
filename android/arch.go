@@ -2028,6 +2028,28 @@ func decodeArch(os OsType, arch string, archVariant, cpuVariant *string, abi []s
 		}
 	}
 
+	// Normalize Android ARM/ARM64 variants after validation so devices with
+	// compatible toolchains share Soong intermediates; Make has already copied
+	// TARGET_CPU_VARIANT into TARGET_CPU_VARIANT_RUNTIME for bionic/dex2oat.
+	if os == Android {
+		switch archType {
+		case Arm64:
+			switch a.CpuVariant {
+			case "cortex-a53", "cortex-a72", "cortex-a73", "kryo", "kryo385", "exynos-m1", "exynos-m2":
+				a.CpuVariant = "cortex-a53"
+			default:
+				a.CpuVariant = ""
+			}
+		case Arm:
+			if a.ArchVariant == "armv8-2a" {
+				a.ArchVariant = "armv8-a"
+			}
+			if a.ArchVariant == "armv8-a" {
+				a.CpuVariant = ""
+			}
+		}
+	}
+
 	// Filter empty ABIs out of the list.
 	for i := 0; i < len(a.Abi); i++ {
 		if a.Abi[i] == "" {
